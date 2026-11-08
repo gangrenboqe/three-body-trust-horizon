@@ -19,6 +19,10 @@
 - 🔴 **本仓不提供一键复现**：GPU 万级系综需要单卡长时独占（阶段 2 依赖 torch cu128，未安装）；
   CPU 小样本重跑虽可行（v3 约 30 条 × 20 周期），但那只是重复已有关键步骤，不推进结论。
 
+> **【解封更新 2026-11-08】** 阶段 4（系综向量化，CPU numpy）按 40 号工单重新开工：
+> 不改物理模型与积分器，把逐条循环改成 numpy 广播，让万级系综在本机可行。
+> 阶段 1~3 的数据、图、结论**保持封存原样**；万条 CPU 实测与 GPU 路径见「阶段 4」节。
+
 ### 图与数据出处（图 → 证明什么 → 来源）
 
 | 图 | 证明什么 | 数据 / 脚本 |
@@ -156,6 +160,48 @@
 
 产物：`benchmarks/stage3_lifetime/`（lifetime.csv · summary.json · epsilon_vs_T_spectrum.png）
 复现：`python benchmarks\experiment_stage3.py --max-periods 20 --seeds-per-eps 30 --tol 0.1 --out benchmarks\stage3_lifetime`
+
+### ✅ 阶段 4：系综向量化（2026-11-08，40 号工单）
+
+物理模型、Forest-Ruth 系数、采样口径、判据与右删失定义**零改动**；
+只把「一次积分一条轨道」改成「一次积分 M 条轨道」（numpy 广播，可选 cupy，不可用自动退化）。
+
+**实现**（三层）：
+- `three_body_accel_batch`——全矩阵广播（(M,3,3,2) 两两差）；
+- `three_body_accel_pair`——**牛顿第三定律恒等变形**：等质量下 accel_ij = −accel_ji，
+  只算 j>i 的 3 对，计算量约减半（默认实现）；
+- `forest_ruth_step_batch`——逐元素运算天然支持 batch 维；返回 (q,v) 元组避免每步整块 stack 拷贝。
+
+**一致性实测**（同初值同参数，逐条版 `experiment_stage3.py` 为基准）：
+
+| 口径 | 结果 |
+|---|---|
+| 单步加速度（随机 5 条） | batch 广播版与逐条循环**逐位全等**（array_equal） |
+| 500 步积分终态（3 条） | 位置/速度最大差 < 1e-12 |
+| 端到端 2000 步 T 与 final_sep（5 条，full 版） | 最大差 < 1e-12 |
+| 端到端 2000 步（pair 版，工单验收线） | 最大差 < 1e-6 ✅（`tests/test_batch.py` test_05 把关） |
+| 跨实现旁证：1000 条 × ε=1e-3 | pair 与 full 越界数（991/1000）、中位 T（25.680）**完全一致** |
+
+**性能实测**（同机同参数 dt=2e-3、20 周期、ε=1e-3 单档；前台独占计时）：
+
+| 配置 | 耗时 | 说明 |
+|---|---|---|
+| 旧版逐条 30 条 | **83.4s**（单条 2.78s） | `experiment_stage3.py` 原版保留，作对照与基准 |
+| 矩阵版(full) 1000 条 | 122.6s | 全矩阵广播 |
+| 矩阵版(pair) 1000 条 | **50.4s** | 牛顿第三定律对实现（vs 旧版同规模外推 46.3 分钟 ≈ **55×**） |
+| 矩阵版(pair) 10000 条 | 620.3s（前台独占）/ 787.1s（后台与系统负载共享） | 结果与 1000 条外推一致：越界 9913/10000、删失 87、中位 T=23.520，跨运行逐位可复现 |
+
+**诚实口径**：万条 CPU 实测 10.3~13.1 分钟，**贴着"十分钟内"验收线但未稳定达标**（两次运行环境不同导致波动）。
+达标路径是 GPU：`pip install cupy-cuda12x` 后加 `--engine cupy`（广播运算 GPU 提速通常 1~2 个量级，**未实测**——本机未装 cupy，不假装跑过）。
+
+**复跑命令**（大规模挂机请加 `--out` 指到可写目录）：
+
+```
+python benchmarks/experiment_stage3_batch.py --ensemble-size 10000 --eps-list 1e-3 --check-cpu
+python benchmarks/experiment_stage3_batch.py --ensemble-size 100000 --eps-list 1e-2,1e-3,1e-4,1e-5,1e-6 --out D:\path\to\writable
+```
+
+**10 万条未跑**（留挂机；按 1000 条 50.4s 线性外推约 84 分钟/档 × 5 档 ≈ 7 小时，**估算值**，未实测）。
 
 ### v1 预览实验（口径已修正，数据保留）
 

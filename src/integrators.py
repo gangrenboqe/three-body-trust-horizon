@@ -45,6 +45,24 @@ def forest_ruth_integrate(state0: np.ndarray, accel_fn, dt: float, n_steps: int,
     return state
 
 
+def forest_ruth_step_batch(state, accel_fn, dt: float, xp=None):
+    """系综版 Forest-Ruth 一步（40 号向量化）：state=[q(M,N,D), v(M,N,D)]。
+
+    系数与 forest_ruth_step 完全相同（逐元素运算天然支持 batch 维）；
+    xp 参数支持 cupy（GPU）。公式零改动，一致性由测试保证。
+    返回 (q, v) 元组——不 stack：万级系综每步省一次整块数组拷贝
+    （state[0]/state[1] 索引语义与 stack 版一致）。
+    """
+    xp = np if xp is None else xp
+    q, v = state[0], state[1]
+    for c, d in zip(FR_C, FR_D):
+        if c != 0.0:
+            q = q + c * dt * v
+        if d != 0.0:
+            v = v + d * dt * accel_fn(q)
+    return q, v
+
+
 def rk4_step(state: np.ndarray, deriv_fn, dt: float) -> np.ndarray:
     """经典 RK4 一步（对照组）。state=[q,v]，deriv_fn(state)→d(state)/dt。"""
     k1 = deriv_fn(state)
