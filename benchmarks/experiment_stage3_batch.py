@@ -24,6 +24,7 @@ import sys
 import time
 from datetime import datetime
 from pathlib import Path
+from types import ModuleType
 
 import numpy as np
 
@@ -39,7 +40,7 @@ DEFAULT_EPS = [1e-2, 1e-3, 1e-4, 1e-5, 1e-6]
 ACCEL_IMPL = {"pair": three_body_accel_pair, "full": three_body_accel_batch}
 
 
-def pick_xp(engine: str):
+def pick_xp(engine: str) -> tuple[ModuleType, str]:
     """--engine auto|numpy|cupy：cupy 不可用就退化 numpy，不报错（40 号要求）。"""
     if engine == "numpy":
         return np, "numpy(CPU)"
@@ -65,7 +66,7 @@ def nominal_trajectory(dt: float, n_steps: int, sample_every: int) -> list[np.nd
 
 def measure_horizon_batch(seeds: list[int], eps: float, dt: float, n_steps: int,
                           sample_every: int, nominal: list[np.ndarray], tol: float,
-                          xp, accel_impl="pair") -> tuple[np.ndarray, np.ndarray]:
+                          xp: ModuleType, accel_impl: str = "pair") -> tuple[np.ndarray, np.ndarray]:
     """M 条受扰轨道一次积分（batch 版 measure_horizon）。
 
     返回 (T[M], final_sep[M])（numpy 数组；T 中右删失 = NaN），判定口径与逐条版一致。

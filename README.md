@@ -23,6 +23,16 @@
 > 不改物理模型与积分器，把逐条循环改成 numpy 广播，让万级系综在本机可行。
 > 阶段 1~3 的数据、图、结论**保持封存原样**；万条 CPU 实测与 GPU 路径见「阶段 4」节。
 
+### 五分钟复现（不碰封存数据）
+
+```bash
+git clone https://github.com/gangrenboqe/three-body-trust-horizon.git && cd three-body-trust-horizon
+python -m unittest discover -s tests     # 24 项全绿：谐振子/能量守恒/batch 一致性 + checkpoint 挂点
+# 可选：阶段 4 CPU 管道小样本（约 1 秒；只验证 batch 管道与一致性对照，不推进也不改动封存结论）
+python benchmarks/experiment_stage3_batch.py --ensemble-size 60 --max-periods 1.0 --eps-list 1e-5 --check-cpu
+```
+（封存的阶段 1~3 图与数据按设计不提供一键复现，见顶部「诚实边界」。）
+
 ### 图与数据出处（图 → 证明什么 → 来源）
 
 | 图 | 证明什么 | 数据 / 脚本 |

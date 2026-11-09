@@ -68,7 +68,7 @@ def fit_segment(t: np.ndarray, s: np.ndarray) -> dict:
 
 
 def collect_series(seed: int, eps: float, dt: float, n_steps: int, sample_every: int,
-                   nominal, samples: int) -> list[tuple[float, float]]:
+                   nominal: list[np.ndarray], samples: int) -> list[tuple[float, float]]:
     """取一条轨道的 (t, sep) 采样序列（截断到 samples 点，保证跨 ε 用同一时间网格）。"""
     times, seps, _ = sep_series(seed, eps, dt, n_steps, sample_every, nominal, stop_above=FIT_HI)
     pts = list(zip(times.tolist(), seps.tolist()))

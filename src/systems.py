@@ -7,6 +7,9 @@
 """
 from __future__ import annotations
 
+from collections.abc import Callable
+from types import ModuleType
+
 import numpy as np
 
 G = 1.0
@@ -27,8 +30,13 @@ def three_body_accel(q: np.ndarray, masses: np.ndarray | None = None,
     return accel
 
 
-def three_body_accel_batch(q: np.ndarray, masses: np.ndarray | None = None,
-                           g: float = G, soft2: float = SOFTENING2, xp=None) -> np.ndarray:
+def three_body_accel_batch(
+    q: np.ndarray,
+    masses: np.ndarray | None = None,
+    g: float = G,
+    soft2: float = SOFTENING2,
+    xp: ModuleType | None = None,
+) -> np.ndarray:
     """系综版 N 体加速度：q 形状 (M, N, D)——M 条轨道一次算完（40 号向量化）。
 
     公式与 three_body_accel 逐条完全相同（a_i = Σ_{j≠i} G m_j (q_j-q_i)/(|·|²+soft²)^{3/2}），
@@ -46,8 +54,13 @@ def three_body_accel_batch(q: np.ndarray, masses: np.ndarray | None = None,
     return g * xp.sum(diff * inv, axis=2)                   # (M, N, D)
 
 
-def three_body_accel_pair(q: np.ndarray, masses: np.ndarray | None = None,
-                          g: float = G, soft2: float = SOFTENING2, xp=None) -> np.ndarray:
+def three_body_accel_pair(
+    q: np.ndarray,
+    masses: np.ndarray | None = None,
+    g: float = G,
+    soft2: float = SOFTENING2,
+    xp: ModuleType | None = None,
+) -> np.ndarray:
     """系综版加速度·对(pair)实现（40 号）：利用等质量下 accel_ij = -accel_ji，
     只算 j>i 的 N(N-1)/2 对，代替 (N,N) 全矩阵 → 计算量约减半。
 
@@ -70,7 +83,9 @@ def three_body_accel_pair(q: np.ndarray, masses: np.ndarray | None = None,
     return accel
 
 
-def three_body_deriv(accel_fn=None):
+def three_body_deriv(
+    accel_fn: Callable[[np.ndarray], np.ndarray] | None = None,
+) -> Callable[[np.ndarray], np.ndarray]:
     """RK4 用的导数包装。"""
     af = accel_fn or three_body_accel
     def deriv(state: np.ndarray) -> np.ndarray:

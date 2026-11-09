@@ -86,5 +86,39 @@ class ThreeBodyEnergyTest(unittest.TestCase):
         self.assertLess(pos_err, 0.02, f"一个周期后位置偏差 {pos_err:.4f} 过大")
 
 
+class CheckpointCallbackTest(unittest.TestCase):
+    """43-batch 关键路径补测：checkpoint_cb 是阶段 2（GPU 断续积分）的挂点，
+    此前零测试——若它悄悄停触发或参数顺序错，断续跑的续跑框架会拿到坏数据而不报错。"""
+
+    def _free_state(self) -> np.ndarray:
+        return np.stack([np.array([[1.0, 0.0], [0.0, 1.0]]), np.zeros((2, 2))])
+
+    def test_cb_fires_every_k_steps_with_step_number(self):
+        calls: list[tuple[int, np.ndarray]] = []
+        out = forest_ruth_integrate(
+            self._free_state(), lambda q: np.zeros_like(q), dt=0.01, n_steps=10,
+            checkpoint_every=3, checkpoint_cb=lambda i, s: calls.append((i, s)),
+        )
+        self.assertEqual([i for i, _s in calls], [3, 6, 9])       # 每 3 步触发，步号从 1 起
+        for _i, s in calls:
+            self.assertEqual(s.shape, self._free_state().shape)   # 回调拿到的是当前状态
+        self.assertEqual(out.shape, self._free_state().shape)
+
+    def test_no_cb_fires_when_not_configured(self):
+        calls: list[int] = []
+        forest_ruth_integrate(
+            self._free_state(), lambda q: np.zeros_like(q), dt=0.01, n_steps=5,
+            checkpoint_cb=lambda i, s: calls.append(i),           # 没配 checkpoint_every
+        )
+        self.assertEqual(calls, [])                               # 只给回调不给间隔 → 不触发
+
+    def test_without_cb_argument_still_integrates(self):
+        out = forest_ruth_integrate(
+            self._free_state(), lambda q: np.zeros_like(q), dt=0.01, n_steps=4,
+            checkpoint_every=2,                                   # 给间隔不给回调
+        )
+        self.assertEqual(out.shape, self._free_state().shape)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -6,7 +6,8 @@ import numpy as np
 from systems import total_energy
 
 
-def energy_drift(state0: np.ndarray, state_t: np.ndarray, masses=None,
+def energy_drift(state0: np.ndarray, state_t: np.ndarray,
+                 masses: np.ndarray | None = None,
                  g: float = 1.0, soft2: float = 1e-12) -> float:
     """|E(t) - E(0)| / |E(0)| —— 辛积分器的健康指标，应长期贴在容差内不系统性增长。"""
     q0, v0 = state0[0], state0[1]
