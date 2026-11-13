@@ -266,3 +266,9 @@ src/gpu_kernel.py           # 一 CUDA 线程 = 一条轨道（阶段 2）
 ```
 
 可断续三件套（阶段 2）：分片 + checkpoint（含 seed + 步数）+ 断点续跑；幂等由固定 seed 保证。
+
+## 许可证
+
+自 2026-11-13 起的版本适用 [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0)：可自由用于个人学习、研究、试验与非商业用途，**不得用于商业目的**。此前发布的版本适用 MIT。
+
+Required Notice: Copyright 2026 谢一竹 (https://github.com/gangrenboqe)
