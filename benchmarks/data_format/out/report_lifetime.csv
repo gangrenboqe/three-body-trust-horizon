@@ -1,0 +1,12 @@
+input,format,size_bytes,size_ratio,write_ms,read_ms,max_abs_err,max_rel_err,exact
+lifetime.csv,csv,6404,1.0000,0.766,0.429,0.000e+00,0.000e+00,1
+lifetime.csv,fixed_k4,6147,0.9599,0.580,0.390,4.967e-05,1.000e+00,0
+lifetime.csv,fixed_k6,6147,0.9599,1.159,0.163,4.973e-07,2.357e-03,0
+lifetime.csv,fixed_k8,6147,0.9599,0.479,0.176,4.994e-09,2.133e-05,0
+lifetime.csv,fixed_k10,6148,0.9600,0.693,0.198,4.987e-11,2.319e-07,0
+lifetime.csv,fixed_k12,6148,0.9600,0.489,0.429,4.995e-13,1.931e-09,0
+lifetime.csv,fixed_k16,6148,0.9600,0.571,0.151,5.551e-17,1.561e-13,0
+lifetime.csv,n32,5432,0.8482,1.161,1.741,3.357e-06,4.938e-08,0
+lifetime.csv,n32c,1911,0.2984,1.925,1.044,3.357e-06,4.938e-08,0
+lifetime.csv,n64,7232,1.1293,1.167,1.079,0.000e+00,0.000e+00,1
+lifetime.csv,n64c,2563,0.4002,1.577,0.655,0.000e+00,0.000e+00,1

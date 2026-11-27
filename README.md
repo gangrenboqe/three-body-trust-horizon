@@ -27,9 +27,11 @@
 
 ```bash
 git clone https://github.com/gangrenboqe/three-body-trust-horizon.git && cd three-body-trust-horizon
-python -m unittest discover -s tests     # 24 项全绿：谐振子/能量守恒/batch 一致性 + checkpoint 挂点
+python -m unittest discover -s tests     # 28 项全绿：谐振子/能量守恒/batch 一致性 + checkpoint 挂点 + 数据格式基准
 # 可选：阶段 4 CPU 管道小样本（约 1 秒；只验证 batch 管道与一致性对照，不推进也不改动封存结论）
 python benchmarks/experiment_stage3_batch.py --ensemble-size 60 --max-periods 1.0 --eps-list 1e-5 --check-cpu
+# 可选：数据格式与压缩基准（43 号；用真实数据跑 10 种格式，出报告 CSV 与权衡图 → benchmarks/data_format/out/）
+python benchmarks/data_format/data_format_bench.py --all
 ```
 （封存的阶段 1~3 图与数据按设计不提供一键复现，见顶部「诚实边界」。）
 
